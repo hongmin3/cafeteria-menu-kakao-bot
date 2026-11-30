@@ -15,9 +15,10 @@ from .notify import (
     ATTEMPT_LABELS,
     FAILURE_RESULTS,
     MEAL_ORDER,
+    MailDelivery,
     deadline_alert_mail,
     format_week_structure,
-    send_mail,
+    send_mail_outcome,
     stuck_alert_mail,
     success_mail,
 )
@@ -71,6 +72,9 @@ def _valid_snapshot(state) -> bool:
         and isinstance(attempt.get("error", ""), str)
         for attempt in attempts
     ):
+        return False
+    uncertain_notices = state.get("uncertain_notices", [])
+    if not isinstance(uncertain_notices, list) or not all(isinstance(key, str) for key in uncertain_notices):
         return False
     return all(
         isinstance(state[key], str)
@@ -173,24 +177,41 @@ def _failure_streak(state: dict) -> int:
     return streak
 
 
-def _send_notice(send, subject: str, body: str, progress) -> bool:
+def _notice_blocked(state: dict, target: date, sent_key: str) -> bool:
+    return state.get(sent_key) == target.isoformat() or sent_key in state.get("uncertain_notices", [])
+
+
+def _send_notice(settings, target, state, sent_key, send, subject, body, progress) -> bool:
+    if _notice_blocked(state, target, sent_key):
+        return False
+    uncertain = state.setdefault("uncertain_notices", [])
+    uncertain.append(sent_key)
+    if not _save_state(settings.next_week_state_path, state, progress):
+        uncertain.remove(sent_key)
+        return False
     try:
-        return send(subject, body, progress=progress)
+        delivery = send(subject, body, progress=progress)
     except Exception as exc:
         progress(f"식단 알림 발송 실패 ({type(exc).__name__})")
+        delivery = MailDelivery.FAILED
+    if delivery is MailDelivery.UNCERTAIN:
         return False
+    sent = delivery is MailDelivery.SENT or delivery is True
+    uncertain.remove(sent_key)
+    if sent:
+        state[sent_key] = target.isoformat()
+    _save_state(settings.next_week_state_path, state, progress)
+    return sent
 
 
 def _alert_if_stuck(
     settings: Settings, target: date, state: dict, checked_at: str, send, progress,
 ) -> None:
     streak = _failure_streak(state)
-    if streak < STUCK_ALERT_AFTER or state.get("stuck_alert_sent_week") == target.isoformat():
+    if streak < STUCK_ALERT_AFTER or _notice_blocked(state, target, "stuck_alert_sent_week"):
         return
     subject, body = stuck_alert_mail(target, checked_at, state, streak)
-    if _send_notice(send, subject, body, progress):
-        state["stuck_alert_sent_week"] = target.isoformat()
-        _save_state(settings.next_week_state_path, state, progress)
+    _send_notice(settings, target, state, "stuck_alert_sent_week", send, subject, body, progress)
 
 
 def _record_attempt(state: dict, when: datetime, result: str, error: str | None = None) -> None:
@@ -241,7 +262,7 @@ def check_next_week_posted(
     image_dir: Path = Path("data/images"),
     progress=print,
     process=process_manifest,
-    send=send_mail,
+    send=send_mail_outcome,
 ) -> NextWeekWatchResult:
     """다음 주 식단을 미리 받아 두고 평일 세 끼의 확보 상태를 확인한다."""
     current = _local_now(settings, now)
@@ -362,15 +383,12 @@ def _check_week(
     _record_attempt(state, current, "confirmed")
     recorded = _save_state(settings.next_week_state_path, state, progress)
     notified = False
-    if recorded and before["status"] != "complete" and state.get("success_notified_week") != target.isoformat():
+    if recorded and before["status"] != "complete" and not _notice_blocked(state, target, "success_notified_week"):
         subject, body = success_mail(
             target, _checked_at(settings, current), stats, structure,
             locations=locations, split_by_site=PRIMARY_LOCATION not in locations and len(locations) > 1,
         )
-        notified = _send_notice(send, subject, body, progress)
-        if notified:
-            state["success_notified_week"] = target.isoformat()
-            _save_state(settings.next_week_state_path, state, progress)
+        notified = _send_notice(settings, target, state, "success_notified_week", send, subject, body, progress)
 
     message = f"{target.isoformat()} 주차 식단을 확인하고 저장했습니다. 평일 세 끼가 모두 확보됐습니다."
     progress(message)
@@ -423,7 +441,7 @@ def ensure_week_menu(
     image_dir: Path = Path("data/images"),
     progress=print,
     process=process_manifest,
-    send=send_mail,
+    send=send_mail_outcome,
     *,
     refresh: bool = False,
 ) -> NextWeekWatchResult:
@@ -443,7 +461,7 @@ def check_next_week_deadline(
     settings: Settings,
     now: datetime | None = None,
     progress=print,
-    send=send_mail,
+    send=send_mail_outcome,
 ) -> DeadlineCheckResult:
     """마감 점검은 상태 파일의 성공 기록 대신 현재 DB의 확보 범위를 확인한다."""
     current = _local_now(settings, now)
@@ -464,20 +482,20 @@ def check_next_week_deadline(
     if already_alerted:
         return DeadlineCheckResult(target, False, False, True, f"{target.isoformat()} 주차 미확보 알림은 이미 보냈습니다.")
     alerted = _send_deadline_notice(settings, target, current, state, send, progress)
-    message = "알림 메일을 보냈습니다." if alerted else "알림 메일 발송에 실패했습니다."
+    if alerted:
+        message = "알림 메일을 보냈습니다."
+    elif "deadline_alert_sent_week" in state.get("uncertain_notices", []):
+        message = "알림 메일 접수 여부 미확인. 수신함을 확인하세요."
+    else:
+        message = "알림 메일 발송에 실패했습니다."
     return DeadlineCheckResult(target, False, alerted, False, f"{target.isoformat()} 주차 식단 미확보 — {message}")
 
 
 def _send_deadline_notice(settings, target, current, state, send, progress) -> bool:
-    if state.get("deadline_alert_sent_week") == target.isoformat():
+    if _notice_blocked(state, target, "deadline_alert_sent_week"):
         return False
     subject, body = deadline_alert_mail(target, _checked_at(settings, current), state)
-    if not _send_notice(send, subject, body, progress):
-        _save_state(settings.next_week_state_path, state, progress)
-        return False
-    state["deadline_alert_sent_week"] = target.isoformat()
-    _save_state(settings.next_week_state_path, state, progress)
-    return True
+    return _send_notice(settings, target, state, "deadline_alert_sent_week", send, subject, body, progress)
 
 
 def _unreadable_titles(titles: list[dict]) -> list[str]:

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="botyard render-spec-html v8">
 <meta name="spec-html-renderer" content="v8">
-<meta name="spec-source-sha256" content="72e9a31e999537452387358878bec551aad5e55d4e00e6b56462bd97e682c9ab">
+<meta name="spec-source-sha256" content="f29672d66be67b08b90589e1d3f9fd1f4a03dc5fb21d267fd07fdce3e6760e67">
 <title>뷰밥 메뉴 알리미 사양서</title>
 <style>:root{--bg:#f7f8fa;--panel:#fff;--text:#1d2330;--muted:#5d6678;--line:#e2e6ee;--accent:#2f6fde;--code:#f1f3f7;
 --req:#2f6fde;--nfr:#8a4fd8;--test:#15907a;--draft:#8a93a6;--implemented:#c98a12;--verified:#1f9d55;--deprecated:#c2413a;--active:#2f6fde;
@@ -177,8 +177,8 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <tr class="group"><th colspan="5"><span class="gcode">API</span> 챗봇 서버</th></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-API-001">REQ-API-001</a></td><td data-label="이름">카카오 챗봇 Skill 응답</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>src/menu_bot/web.py</code></td><td data-label="테스트"><a class="idref" href="#TEST-API-001">TEST-API-001</a></td></tr>
 <tr class="group"><th colspan="5"><span class="gcode">WATCH</span> 다음 주 식단 감시</th></tr>
-<tr><td data-label="ID"><a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a></td><td data-label="이름">다음 주 식단표를 주말에 미리 받기</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>src/menu_bot/next_week_watch.py</code></td><td data-label="테스트"><a class="idref" href="#TEST-WATCH-001">TEST-WATCH-001</a></td></tr>
-<tr><td data-label="ID"><a class="idref" href="#REQ-WATCH-002">REQ-WATCH-002</a></td><td data-label="이름">식단을 못 받았을 때 마감 점검</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>src/menu_bot/next_week_watch.py</code></td><td data-label="테스트"><a class="idref" href="#TEST-WATCH-002">TEST-WATCH-002</a></td></tr>
+<tr><td data-label="ID"><a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a></td><td data-label="이름">다음 주 식단표를 주말에 미리 받기</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>src/menu_bot/next_week_watch.py</code>, <code>src/menu_bot/notify.py</code></td><td data-label="테스트"><a class="idref" href="#TEST-WATCH-001">TEST-WATCH-001</a></td></tr>
+<tr><td data-label="ID"><a class="idref" href="#REQ-WATCH-002">REQ-WATCH-002</a></td><td data-label="이름">식단을 못 받았을 때 마감 점검</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>src/menu_bot/next_week_watch.py</code>, <code>src/menu_bot/notify.py</code></td><td data-label="테스트"><a class="idref" href="#TEST-WATCH-002">TEST-WATCH-002</a>, <code>tests/test_failure_alerts.py</code></td></tr>
 <tr class="group"><th colspan="5"><span class="gcode">ADV</span> 이상한 식단표의 Claude 자문</th></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-ADV-001">REQ-ADV-001</a></td><td data-label="이름">이상 신호가 있을 때 Claude에게 묻기</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>src/menu_bot/advisor.py</code>, <code>src/menu_bot/pipeline.py</code></td><td data-label="테스트"><code>tests/test_advisor.py</code></td></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-ADV-002">REQ-ADV-002</a></td><td data-label="이름">Claude 답을 반영하는 범위</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>src/menu_bot/advisor.py</code></td><td data-label="테스트"><code>tests/test_advisor.py</code></td></tr>
@@ -933,9 +933,10 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 </section>
 <section class="card kind-req" id="REQ-WATCH-001">
 <h3><span class="idtag">REQ-WATCH-001</span> 다음 주 식단표를 주말에 미리 받기</h3>
-<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>src/menu_bot/next_week_watch.py</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-WATCH-001">TEST-WATCH-001</a></span><span class="meta"><b>참조됨</b> <a class="idref" href="#TEST-WATCH-001">TEST-WATCH-001</a></span></div>
-<details class="history"><summary>변경 이력 1</summary>
+<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>src/menu_bot/next_week_watch.py</code>, <code>src/menu_bot/notify.py</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-WATCH-001">TEST-WATCH-001</a></span><span class="meta"><b>참조됨</b> <a class="idref" href="#TEST-WATCH-001">TEST-WATCH-001</a></span></div>
+<details class="history"><summary>변경 이력 2</summary>
 <ul>
+<li><span class="hist">[Unreleased]</span> <a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a>, <a class="idref" href="#REQ-WATCH-002">REQ-WATCH-002</a>: 주간 식단 알림의 발송 시도를 먼저 기록한다. SMTP 접수 여부가 불명확하면 재발송을 보류하고, 접수 뒤 연결 종료 오류는 발송 실패로 보지 않는다.</li>
 <li><span class="hist">[Unreleased] · Fixed</span> <a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a> / <a class="idref" href="#REQ-WATCH-002">REQ-WATCH-002</a>: 평일 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>별로 <span class="term" title="대상 주차의 메뉴 항목이 1건 이상 저장된 상태" tabindex="0">확보</span>를 판정하고, 부분 누락과 오류를 따로 기록한다. 일정이 겹쳐도 수집은 한 번만 진행한다.</li>
 </ul>
 </details>
@@ -973,6 +974,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <li><span class="term" title="주말 확인이 대상 주차·확보 여부·시도 기록을 적어 두는 JSON 파일" tabindex="0">상태 파일</span>은 이전 판 또는 완성된 새 판을 읽을 수 있어야 한다. 문법이나 항목 형식이 맞지 않으면 새 상태로 시작한다.</li>
 <li>시도 기록에는 상한을 두어 끝없이 커지지 않게 한다.</li>
 <li>성공 알림을 보내지 못해도 수집 자체는 성공으로 처리한다.</li>
+<li>SMTP <code>DATA</code> 명령을 시작한 뒤 접수 결과를 받지 못하면 발송 여부를 미확인으로 남긴다. 같은 주차의 해당 알림은 자동으로 다시 보내지 않는다.</li>
 <li>정기 수집이 같은 게시물을 다시 처리해도 괜찮다.
 이유: <a class="idref" href="#REQ-STORE-001">REQ-STORE-001</a>이 게시물 단위로 바꿔 넣는다.
 </li>
@@ -987,9 +989,10 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 </section>
 <section class="card kind-req" id="REQ-WATCH-002">
 <h3><span class="idtag">REQ-WATCH-002</span> 식단을 못 받았을 때 마감 점검</h3>
-<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>src/menu_bot/next_week_watch.py</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-WATCH-002">TEST-WATCH-002</a></span><span class="meta"><b>참조됨</b> <a class="idref" href="#TEST-WATCH-002">TEST-WATCH-002</a></span></div>
-<details class="history"><summary>변경 이력 1</summary>
+<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>src/menu_bot/next_week_watch.py</code>, <code>src/menu_bot/notify.py</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-WATCH-002">TEST-WATCH-002</a>, <code>tests/test_failure_alerts.py</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#TEST-WATCH-002">TEST-WATCH-002</a></span></div>
+<details class="history"><summary>변경 이력 2</summary>
 <ul>
+<li><span class="hist">[Unreleased]</span> <a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a>, <a class="idref" href="#REQ-WATCH-002">REQ-WATCH-002</a>: 주간 식단 알림의 발송 시도를 먼저 기록한다. SMTP 접수 여부가 불명확하면 재발송을 보류하고, 접수 뒤 연결 종료 오류는 발송 실패로 보지 않는다.</li>
 <li><span class="hist">[Unreleased] · Fixed</span> <a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a> / <a class="idref" href="#REQ-WATCH-002">REQ-WATCH-002</a>: 평일 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>별로 <span class="term" title="대상 주차의 메뉴 항목이 1건 이상 저장된 상태" tabindex="0">확보</span>를 판정하고, 부분 누락과 오류를 따로 기록한다. 일정이 겹쳐도 수집은 한 번만 진행한다.</li>
 </ul>
 </details>
@@ -1008,7 +1011,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <li>실행된 시점에 <span class="term" title="수집하거나 확인하려는 주. 그 주의 월요일로 가리킨다" tabindex="0">대상 주차</span>가 <span class="term" title="대상 주차의 메뉴 항목이 1건 이상 저장된 상태" tabindex="0">확보</span>됐는지만 본다. 언제가 마감인지는 코드가 정하지 않고 <span class="term" title="서버에서 항상 켜 두는 서비스(웹 서버·터널)와, 정해진 시각에 작업을 돌리는 실행 예약" tabindex="0">타이머</span>가 정한다.</li>
 <li><span class="term" title="대상 주차의 메뉴 항목이 1건 이상 저장된 상태" tabindex="0">확보</span>되지 않았으면 무엇이 몇 번 실패했는지 정리해 알림 메일을 보낸다.</li>
 <li>같은 주차에는 두 번 보내지 않는다.</li>
-<li><strong>발송에 실패하면 보냈다고 기록하지 않는다.</strong> 그래서 다음 실행에서 다시 보낸다.</li>
+<li>서버가 메일을 받지 않았다고 확인되면 다음 실행에서 다시 보낸다. 발송을 시도하기 전에 <span class="term" title="주말 확인이 대상 주차·확보 여부·시도 기록을 적어 두는 JSON 파일" tabindex="0">상태 파일</span>에 기록한다. 메일 접수 여부가 불명확하거나 발송 중 실행이 끊기면 이 기록을 남겨 다음 실행에서 같은 메일을 보내지 않는다.</li>
 </ol>
 <p>시간별 재시도:</p>
 <ol>
@@ -1023,6 +1026,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <li>SMTP 설정(<code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_SECURITY</code>, <code>SMTP_USER</code>,
 <code>SMTP_PASSWORD</code>, <code>NOTIFY_EMAIL_FROM</code>, <code>NOTIFY_EMAIL_TO</code>)이 갖춰졌을 때만 보낸다.</li>
 <li>설정이 비어 있으면 보내지 않고 기록만 남긴다.</li>
+<li>미확인 기록은 마감 알림, 연속 실패 경보, 수집 완료 알림을 각각 구분한다. 운영자는 <span class="term" title="주말 확인이 대상 주차·확보 여부·시도 기록을 적어 두는 JSON 파일" tabindex="0">상태 파일</span>과 수신함을 대조할 수 있다.</li>
 <li>비밀번호는 어디에도 출력하지 않는다.</li>
 </ul>
 </div></section>
@@ -1280,7 +1284,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <tr><td><span class="term" title="주말 확인이 대상 주차·확보 여부·시도 기록을 적어 두는 JSON 파일" tabindex="0">상태 파일</span> 손상</td><td>오류로 보지 않고 새 상태로 시작</td></tr>
 <tr><td>알림 메일 미설정</td><td>발송을 건너뛰고 기록만 남김(실패로 보지 않음)</td></tr>
 <tr><td>성공 알림 발송 실패</td><td>수집은 성공으로 처리(데이터를 버리지 않음)</td></tr>
-<tr><td>마감 알림 발송 실패</td><td>발송 기록을 남기지 않아 다음 실행에서 다시 시도</td></tr>
+<tr><td>마감 알림 발송 실패</td><td>미접수가 확인되면 다음 실행에서 다시 시도. 접수 결과를 확인하지 못하면 <span class="term" title="주말 확인이 대상 주차·확보 여부·시도 기록을 적어 두는 JSON 파일" tabindex="0">상태 파일</span>에 남겨 재발송 중지</td></tr>
 <tr><td><span class="term" title="읽은 결과가 이상해 보일 때 운영 서버의 Claude CLI에게 식단표 그림을 보여 주고 판정을 묻는 일" tabindex="0">Claude 자문</span> 실패(한도·로그인·시간 초과·서비스 오류·답 형식·CLI 없음)</td><td>읽은 결과를 그대로 저장하고 알림 메일(같은 종류는 12시간에 한 번). 수집은 멈추지 않음(<a class="idref" href="#REQ-ADV-003">REQ-ADV-003</a>)</td></tr>
 <tr><td>조회할 데이터 없음</td><td>지어내지 않고 아직 게시되지 않았다고 안내</td></tr>
 <tr><td>공통 식단을 가려낼 수 없음</td><td>아무거나 고르지 않고 담당자 확인이 필요하다고 안내</td></tr>
@@ -1668,8 +1672,8 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-QUERY-002">REQ-QUERY-002</a></td><td data-label="Implementation"><code>src/menu_bot/query.py</code></td><td data-label="Test"><a class="idref" href="#TEST-QUERY-002">TEST-QUERY-002</a></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-QUERY-003">REQ-QUERY-003</a></td><td data-label="Implementation"><code>src/menu_bot/query.py</code></td><td data-label="Test"><a class="idref" href="#TEST-QUERY-003">TEST-QUERY-003</a></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-API-001">REQ-API-001</a></td><td data-label="Implementation"><code>src/menu_bot/web.py</code></td><td data-label="Test"><a class="idref" href="#TEST-API-001">TEST-API-001</a></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
-<tr><td data-label="Requirement"><a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a></td><td data-label="Implementation"><code>src/menu_bot/next_week_watch.py</code></td><td data-label="Test"><a class="idref" href="#TEST-WATCH-001">TEST-WATCH-001</a></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
-<tr><td data-label="Requirement"><a class="idref" href="#REQ-WATCH-002">REQ-WATCH-002</a></td><td data-label="Implementation"><code>src/menu_bot/next_week_watch.py</code></td><td data-label="Test"><a class="idref" href="#TEST-WATCH-002">TEST-WATCH-002</a></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
+<tr><td data-label="Requirement"><a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a></td><td data-label="Implementation"><code>src/menu_bot/next_week_watch.py</code>, <code>src/menu_bot/notify.py</code></td><td data-label="Test"><a class="idref" href="#TEST-WATCH-001">TEST-WATCH-001</a></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
+<tr><td data-label="Requirement"><a class="idref" href="#REQ-WATCH-002">REQ-WATCH-002</a></td><td data-label="Implementation"><code>src/menu_bot/next_week_watch.py</code>, <code>src/menu_bot/notify.py</code></td><td data-label="Test"><a class="idref" href="#TEST-WATCH-002">TEST-WATCH-002</a>, <code>tests/test_failure_alerts.py</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-ADV-001">REQ-ADV-001</a></td><td data-label="Implementation"><code>src/menu_bot/advisor.py</code>, <code>src/menu_bot/pipeline.py</code></td><td data-label="Test"><code>tests/test_advisor.py</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-ADV-002">REQ-ADV-002</a></td><td data-label="Implementation"><code>src/menu_bot/advisor.py</code></td><td data-label="Test"><code>tests/test_advisor.py</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-ADV-003">REQ-ADV-003</a></td><td data-label="Implementation"><code>src/menu_bot/advisor.py</code>, <code>src/menu_bot/cli.py</code>, <code>src/menu_bot/pipeline.py</code></td><td data-label="Test"><code>tests/test_advisor.py</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>

@@ -621,6 +621,7 @@ TEST-API-001
 - 상태 파일은 이전 판 또는 완성된 새 판을 읽을 수 있어야 한다. 문법이나 항목 형식이 맞지 않으면 새 상태로 시작한다.
 - 시도 기록에는 상한을 두어 끝없이 커지지 않게 한다.
 - 성공 알림을 보내지 못해도 수집 자체는 성공으로 처리한다.
+- SMTP `DATA` 명령을 시작한 뒤 접수 결과를 받지 못하면 발송 여부를 미확인으로 남긴다. 같은 주차의 해당 알림은 자동으로 다시 보내지 않는다.
 - 정기 수집이 같은 게시물을 다시 처리해도 괜찮다.
   이유: REQ-STORE-001이 게시물 단위로 바꿔 넣는다.
 
@@ -647,7 +648,7 @@ TEST-WATCH-001
 1. 실행된 시점에 대상 주차가 확보됐는지만 본다. 언제가 마감인지는 코드가 정하지 않고 타이머가 정한다.
 2. 확보되지 않았으면 무엇이 몇 번 실패했는지 정리해 알림 메일을 보낸다.
 3. 같은 주차에는 두 번 보내지 않는다.
-4. **발송에 실패하면 보냈다고 기록하지 않는다.** 그래서 다음 실행에서 다시 보낸다.
+4. 서버가 메일을 받지 않았다고 확인되면 다음 실행에서 다시 보낸다. 발송을 시도하기 전에 상태 파일에 기록한다. 메일 접수 여부가 불명확하거나 발송 중 실행이 끊기면 이 기록을 남겨 다음 실행에서 같은 메일을 보내지 않는다.
 
 시간별 재시도:
 
@@ -663,6 +664,7 @@ TEST-WATCH-001
 - SMTP 설정(`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`,
   `SMTP_PASSWORD`, `NOTIFY_EMAIL_FROM`, `NOTIFY_EMAIL_TO`)이 갖춰졌을 때만 보낸다.
 - 설정이 비어 있으면 보내지 않고 기록만 남긴다.
+- 미확인 기록은 마감 알림, 연속 실패 경보, 수집 완료 알림을 각각 구분한다. 운영자는 상태 파일과 수신함을 대조할 수 있다.
 - 비밀번호는 어디에도 출력하지 않는다.
 
 #### 기대 결과
@@ -850,7 +852,7 @@ Claude에게 물었는데 답을 받지 못하면, 읽은 결과를 그대로 �
 | 상태 파일 손상 | 오류로 보지 않고 새 상태로 시작 |
 | 알림 메일 미설정 | 발송을 건너뛰고 기록만 남김(실패로 보지 않음) |
 | 성공 알림 발송 실패 | 수집은 성공으로 처리(데이터를 버리지 않음) |
-| 마감 알림 발송 실패 | 발송 기록을 남기지 않아 다음 실행에서 다시 시도 |
+| 마감 알림 발송 실패 | 미접수가 확인되면 다음 실행에서 다시 시도. 접수 결과를 확인하지 못하면 상태 파일에 남겨 재발송 중지 |
 | Claude 자문 실패(한도·로그인·시간 초과·서비스 오류·답 형식·CLI 없음) | 읽은 결과를 그대로 저장하고 알림 메일(같은 종류는 12시간에 한 번). 수집은 멈추지 않음(REQ-ADV-003) |
 | 조회할 데이터 없음 | 지어내지 않고 아직 게시되지 않았다고 안내 |
 | 공통 식단을 가려낼 수 없음 | 아무거나 고르지 않고 담당자 확인이 필요하다고 안내 |
@@ -1163,8 +1165,8 @@ NFR-SEC-001, NFR-OPS-001, NFR-PORT-001
 | REQ-QUERY-002 | `src/menu_bot/query.py` | TEST-QUERY-002 | verified |
 | REQ-QUERY-003 | `src/menu_bot/query.py` | TEST-QUERY-003 | verified |
 | REQ-API-001 | `src/menu_bot/web.py` | TEST-API-001 | verified |
-| REQ-WATCH-001 | `src/menu_bot/next_week_watch.py` | TEST-WATCH-001 | verified |
-| REQ-WATCH-002 | `src/menu_bot/next_week_watch.py` | TEST-WATCH-002 | verified |
+| REQ-WATCH-001 | `src/menu_bot/next_week_watch.py`, `src/menu_bot/notify.py` | TEST-WATCH-001 | verified |
+| REQ-WATCH-002 | `src/menu_bot/next_week_watch.py`, `src/menu_bot/notify.py` | TEST-WATCH-002, `tests/test_failure_alerts.py` | verified |
 | REQ-ADV-001 | `src/menu_bot/advisor.py`, `src/menu_bot/pipeline.py` | `tests/test_advisor.py` | verified |
 | REQ-ADV-002 | `src/menu_bot/advisor.py` | `tests/test_advisor.py` | verified |
 | REQ-ADV-003 | `src/menu_bot/advisor.py`, `src/menu_bot/cli.py`, `src/menu_bot/pipeline.py` | `tests/test_advisor.py` | verified |

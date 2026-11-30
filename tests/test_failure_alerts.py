@@ -10,15 +10,20 @@
 from datetime import date, datetime
 import json
 from pathlib import Path
+import smtplib
 from zoneinfo import ZoneInfo
 
+import pytest
+
 from menu_bot.config import Settings
-from menu_bot.next_week_watch import STUCK_ALERT_AFTER, ensure_week_menu
+from menu_bot.next_week_watch import STUCK_ALERT_AFTER, check_next_week_deadline, ensure_week_menu
+from menu_bot import notify
 from menu_bot.notify import FAILURE_RESULTS
 
 
 MONDAY = datetime(2026, 8, 31, 9, 0, tzinfo=ZoneInfo("Asia/Seoul"))
 TARGET = "2026-08-31"
+STANDARD_SMTP = smtplib.SMTP
 
 
 def _settings(tmp_path: Path) -> Settings:
@@ -48,6 +53,56 @@ class MailSpy:
     @property
     def stuck_alerts(self) -> list[tuple[str, str]]:
         return [item for item in self.sent if "연속 실패" in item[0]]
+
+
+@pytest.fixture
+def simulated_smtp(monkeypatch):
+    class Transport(STANDARD_SMTP):
+        accepted_messages = []
+        error = None
+        error_phase = "reply"
+
+        def __init__(self, *args, **kwargs):
+            super().__init__()
+
+        def ehlo(self):
+            self.ehlo_resp = b"example.invalid"
+            return 250, self.ehlo_resp
+
+        def mail(self, sender, options=()):
+            if self.error_phase == "before_data":
+                raise smtplib.SMTPServerDisconnected("envelope failed")
+            return 250, b"sender accepted"
+
+        def rcpt(self, address, options=()):
+            return 250, b"recipient accepted"
+
+        def putcmd(self, command, args=""):
+            assert command == "data"
+            self.awaiting_body = True
+
+        def send(self, payload):
+            self.accepted_messages.append(payload)
+
+        def getreply(self):
+            if self.awaiting_body:
+                self.awaiting_body = False
+                return 354, b"send body"
+            if self.error is not None:
+                raise self.error
+            return 250, b"message accepted"
+
+        def __exit__(self, *args):
+            if self.error_phase == "quit":
+                raise smtplib.SMTPResponseException(421, b"quit failed")
+
+    mail = notify.MailSettings(
+        host="smtp.example.invalid", port=25, user="", password="", security="none",
+        sender="sender@example.invalid", recipients=("recipient@example.invalid",), timeout=1,
+    )
+    monkeypatch.setattr(smtplib, "SMTP", Transport)
+    monkeypatch.setattr(notify, "get_mail_settings", lambda: mail)
+    return Transport
 
 
 class BlockedScraper:
@@ -136,6 +191,54 @@ def test_alert_is_retried_when_the_mail_fails(tmp_path: Path):
 
     _run(settings, BlockedScraper(), working, times=1)
     assert len(working.stuck_alerts) == 1
+
+
+@pytest.mark.parametrize("error", [TimeoutError("reply lost"), KeyboardInterrupt()])
+def test_deadline_does_not_resend_after_mail_body_can_have_been_accepted(tmp_path, simulated_smtp, error):
+    settings = _settings(tmp_path)
+    sunday = MONDAY.replace(day=30, hour=22)
+    simulated_smtp.error = error
+    if isinstance(error, KeyboardInterrupt):
+        with pytest.raises(KeyboardInterrupt):
+            check_next_week_deadline(settings, now=sunday)
+    else:
+        result = check_next_week_deadline(settings, now=sunday)
+        assert not result.alerted
+    simulated_smtp.error = None
+    repeated = check_next_week_deadline(settings, now=sunday)
+    assert "미확인" in repeated.message
+    assert len(simulated_smtp.accepted_messages) == 1
+    assert "deadline_alert_sent_week" not in _state(settings)
+
+
+def test_hourly_stuck_and_deadline_alerts_each_attempt_body_once_after_reply_loss(tmp_path, simulated_smtp):
+    settings = _settings(tmp_path)
+    simulated_smtp.error = TimeoutError("reply lost")
+    for hour in range(STUCK_ALERT_AFTER + 2):
+        ensure_week_menu(settings, now=MONDAY.replace(hour=9 + hour), scraper=BlockedScraper())
+    assert len(simulated_smtp.accepted_messages) == 2
+    assert all(b"Subject:" in message for message in simulated_smtp.accepted_messages)
+
+
+def test_deadline_retries_smtp_failure_before_data(tmp_path, simulated_smtp):
+    settings = _settings(tmp_path)
+    sunday = MONDAY.replace(day=30, hour=22)
+    simulated_smtp.error_phase = "before_data"
+    result = check_next_week_deadline(settings, now=sunday)
+    assert not result.alerted
+    assert simulated_smtp.accepted_messages == []
+    simulated_smtp.error_phase = "reply"
+    assert check_next_week_deadline(settings, now=sunday).alerted
+    assert len(simulated_smtp.accepted_messages) == 1
+
+
+def test_failed_quit_does_not_override_confirmed_data_acceptance(tmp_path, simulated_smtp):
+    settings = _settings(tmp_path)
+    sunday = MONDAY.replace(day=30, hour=22)
+    simulated_smtp.error_phase = "quit"
+    assert check_next_week_deadline(settings, now=sunday).alerted
+    assert check_next_week_deadline(settings, now=sunday).already_alerted
+    assert len(simulated_smtp.accepted_messages) == 1
 
 
 def test_unreadable_titles_count_as_failure_not_as_absence(tmp_path: Path):

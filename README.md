@@ -271,7 +271,7 @@ powershell -ExecutionPolicy Bypass -File scripts\run-windows-tunnel.ps1
 
 모든 알림 본문에 **발신 호스트**를 적습니다. 같은 Gmail 계정으로 서버와 데스크톱이 함께 알림을 보낼 수 있어, 메일만 보고 어디서 나온 것인지 가릴 수 있어야 하기 때문입니다.
 
-둘 다 같은 주차에 한 번만 보냅니다(상태 파일의 `success_notified_week`, `deadline_alert_sent_week`). 마감 알림은 **발송이 실패하면 기록하지 않으므로** 다음 실행에서 다시 시도합니다. 반대로 성공 알림 발송이 실패해도 수집 자체는 성공으로 처리합니다 — 알림이 안 됐다고 식단 데이터를 버릴 이유는 없기 때문입니다.
+같은 주차의 알림은 종류별로 한 번만 보냅니다. 마감 알림과 연속 실패 경보는 미접수가 확인되면 다음 실행에서 다시 시도합니다. SMTP 접수 응답이 끊기거나 발송 중 실행이 중단되면 상태 파일의 `uncertain_notices`에 기록을 남기고 자동 재발송을 보류합니다. 운영자는 상태 파일과 수신함을 대조해 확인합니다. 성공 알림 발송 결과와 관계없이 수집한 식단은 그대로 둡니다.
 
 SMTP 설정(`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASSWORD`, `NOTIFY_EMAIL_FROM`, `NOTIFY_EMAIL_TO`)이 비어 있으면 발송을 건너뛰고 로그만 남깁니다. `check-linux-env.sh`가 미설정 항목과 SMTP 연결 가능 여부를 점검합니다. Gmail은 2단계 인증 계정의 **앱 비밀번호**가 필요합니다.
 

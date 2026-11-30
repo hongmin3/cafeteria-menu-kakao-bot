@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from email.message import EmailMessage
 from email.utils import formatdate
+from enum import Enum, auto
 import os
 import smtplib
 import socket
@@ -91,17 +92,22 @@ def get_mail_settings() -> MailSettings:
     )
 
 
-def send_mail(subject: str, body: str, mail: MailSettings | None = None, progress=print) -> bool:
-    """알림 메일을 보낸다. 성공하면 True.
+class MailDelivery(Enum):
+    SENT = auto()
+    FAILED = auto()
+    UNCERTAIN = auto()
 
-    이 함수는 예외를 밖으로 내보내지 않는다. 알림이 실패했다고 수집
-    파이프라인까지 죽으면 안 되기 때문이다. 대신 사유를 progress로 남기고
-    False를 돌려주니, 호출부가 종료 코드에 반영할지 판단한다.
-    """
+
+def send_mail(subject: str, body: str, mail: MailSettings | None = None, progress=print) -> bool:
+    """SMTP 서버가 접수를 확인한 경우에만 True를 반환한다."""
+    return send_mail_outcome(subject, body, mail=mail, progress=progress) is MailDelivery.SENT
+
+
+def send_mail_outcome(subject: str, body: str, mail: MailSettings | None = None, progress=print) -> MailDelivery:
     mail = mail or get_mail_settings()
     if not mail.configured:
         progress(f"알림 메일 설정이 비어 있어 발송을 건너뜁니다(.env의 {', '.join(mail.missing)}).")
-        return False
+        return MailDelivery.FAILED
 
     message = EmailMessage()
     message["Subject"] = subject
@@ -110,6 +116,8 @@ def send_mail(subject: str, body: str, mail: MailSettings | None = None, progres
     message["Date"] = formatdate(localtime=True)
     message.set_content(body)
 
+    delivery = MailDelivery.FAILED
+    data_started = False
     try:
         if mail.security == "ssl":
             server = smtplib.SMTP_SSL(
@@ -124,13 +132,31 @@ def send_mail(subject: str, body: str, mail: MailSettings | None = None, progres
                 server.ehlo()
             if mail.user and mail.password:
                 server.login(mail.user, mail.password)
-            server.send_message(message)
+            smtp_data = server.data
+
+            def track_data(payload):
+                nonlocal data_started
+                data_started = True
+                return smtp_data(payload)
+
+            server.data = track_data
+            try:
+                server.send_message(message)
+            except smtplib.SMTPDataError:
+                raise  # 서버가 본문 수신을 거부했다는 응답을 받았다.
+            except Exception:
+                if data_started:
+                    delivery = MailDelivery.UNCERTAIN
+                raise
+            delivery = MailDelivery.SENT
     except Exception as exc:  # noqa: BLE001 - 알림 실패가 수집을 막으면 안 된다
-        # 예외 타입과 메시지만 남긴다. 비밀번호 값은 어떤 경로로도 찍지 않는다.
-        progress(f"알림 메일 발송 실패: {type(exc).__name__}: {exc}")
-        return False
-    progress(f"알림 메일을 보냈습니다: {', '.join(mail.recipients)}")
-    return True
+        if delivery is MailDelivery.UNCERTAIN:
+            progress(f"알림 메일 접수 여부 미확인 ({type(exc).__name__}). 수신함을 확인하세요.")
+        elif delivery is MailDelivery.FAILED:
+            progress(f"알림 메일 발송 실패: {type(exc).__name__}: {exc}")
+    if delivery is MailDelivery.SENT:
+        progress(f"알림 메일을 보냈습니다: {', '.join(mail.recipients)}")
+    return delivery
 
 
 def sender_host() -> str:
