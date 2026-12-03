@@ -114,7 +114,8 @@ def run_claude(prompt: str, cwd: Path) -> str:
         raise AdvisorError("missing", "PATH와 ~/.local/bin에 claude가 없습니다")
     try:
         completed = subprocess.run(
-            [binary, "-p", prompt, "--allowedTools", "Read", "--output-format", "json"],
+            [binary, "-p", prompt, "--model", "sonnet", "--effort", "medium",
+             "--allowedTools", "Read", "--output-format", "json"],
             cwd=cwd, capture_output=True, text=True, encoding="utf-8", timeout=TIMEOUT_SECONDS,
         )
     except subprocess.TimeoutExpired as exc:

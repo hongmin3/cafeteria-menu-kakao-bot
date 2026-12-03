@@ -17,6 +17,7 @@ Semantic Versioning은 강제하지 않는다. 프로젝트에 Versioning 정책
 
 ## [Unreleased]
 
+- REQ-ADV-001: 식단표 자문을 새로 요청할 때 Claude Sonnet에 `medium` 추론 수준을 지정한다.
 - REQ-WATCH-001, REQ-WATCH-002: 주간 식단 알림의 발송 시도를 먼저 기록한다. SMTP 접수 여부가 불명확하면 재발송을 보류하고, 접수 뒤 연결 종료 오류는 발송 실패로 보지 않는다.
 
 ### Added

@@ -284,6 +284,8 @@ def test_run_claude_returns_result(monkeypatch, tmp_path):
     monkeypatch.setattr(advisor.subprocess, 'run', fake_run)
     assert advisor.run_claude('p', tmp_path) == '{"days": []}'
     assert seen['args'][:2] == ['claude', '-p'] and '--allowedTools' in seen['args']
+    assert seen['args'][seen['args'].index('--model') + 1] == 'sonnet'
+    assert seen['args'][seen['args'].index('--effort') + 1] == 'medium'
     assert seen['cwd'] == tmp_path and seen['timeout'] == advisor.TIMEOUT_SECONDS
 
 
