@@ -18,6 +18,11 @@ import pytest
 
 PROJECT = pathlib.Path(__file__).resolve().parents[1]
 SYSTEMD = PROJECT / "scripts" / "systemd"
+# 운영 서버의 앱 폴더는 파일 복사로 배포해 Git 저장소가 아니다. 그곳에서는
+# Git 추적 검사를 할 수 없으므로 건너뛴다. 저장소 checkout(worktree 포함)에서는 항상 검사한다.
+needs_git_checkout = pytest.mark.skipif(
+    not (PROJECT / ".git").exists(), reason="Git 저장소가 아닌 배포 폴더",
+)
 
 
 def tracked():
@@ -27,6 +32,7 @@ def tracked():
 
 
 # ── NFR-SEC-001 ────────────────────────────────────────────────────────────
+@needs_git_checkout
 def test_env_and_data_are_not_tracked():
     """비밀값·원본 이미지·DB·어휘집이 공개 저장소에 들어가면 안 된다."""
     forbidden = re.compile(r"(^|/)\.env$|(^|/)(data|assets)/|\.sqlite3?$|\.db$"
@@ -35,6 +41,7 @@ def test_env_and_data_are_not_tracked():
     assert offenders == [], f"추적하면 안 되는 파일: {offenders}"
 
 
+@needs_git_checkout
 def test_git_ignores_the_secret_and_data_paths():
     """선언(.gitignore)과 git의 실제 동작을 따로 확인한다."""
     probes = [".env", "data/menu.sqlite3", "assets/menu.png"]

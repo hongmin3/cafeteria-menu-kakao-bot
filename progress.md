@@ -1,6 +1,10 @@
 # 진행 상태
 
-## 2026-12-18 식단 뒤 버튼과 시각별 시작 버튼
+## 2026-12-18 브랜치 정리
+
+- `main`을 운영 코드가 있는 `claude/menu-next-buttons`로 fast-forward 했다(`gh`가 없어 PR 없이 반영). `fix-site-only-menu-week`의 커밋은 모두 `main`에 들어 있다.
+- 원본 폴더를 `main`으로 옮겼다. 남아 있던 Akela 기록 56줄은 `main`에 커밋했다. `botyard.json`의 `autoSync`·`autoPush: false`는 출처를 확인하지 못해 미커밋 그대로 두었다.
+- 서버 `cli.py`는 내용이 같고 저장소 파일만 CRLF였다. 서버 `tests/`는 저장소 판으로 바꿨다(이전 판은 `data/maintenance-20261218-buttons/tests-before.tar`).
 
 - 사용자 의견 반영: 식단을 본 뒤에도 평일에는 오늘 식단 버튼이 남게 했다. 첫 배포판은 `오늘`을 보면 금요일에 `이번 주`만 남았다.
 - 두 번째 배포(16:23 KST): 같은 방식으로 `web.py`와 테스트만 올리고 재기동했다(6초). 첫 배포판은 서버 `data/maintenance-20261218-buttons/web.v1.py`에 있다. 서버 Linux에서 저장소 HEAD 테스트 740개 통과. 내부·공개 터널 경로의 실제 응답에서 `오늘`·`오늘 저녁` 뒤에도 오늘 끼니 버튼이 나오는 것을 확인했다.
