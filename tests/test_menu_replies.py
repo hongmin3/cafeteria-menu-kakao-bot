@@ -40,13 +40,13 @@ def menu_buttons(query, now):
     ("query", "now", "expected"),
     [
         ("오늘 아침", TUESDAY, ["오늘 점심", "오늘 저녁", "오늘 전체", "내일 식단", "이번 주"]),
-        ("오늘 점심", TUESDAY, ["오늘 저녁", "오늘 전체", "내일 식단", "이번 주"]),
-        ("오늘 저녁", TUESDAY, ["오늘 전체", "내일 식단", "이번 주"]),
-        ("오늘", TUESDAY, ["내일 식단", "이번 주"]),
+        ("오늘 점심", TUESDAY, ["오늘 저녁", "오늘 아침", "오늘 전체", "내일 식단", "이번 주"]),
+        ("오늘 저녁", TUESDAY, ["오늘 점심", "오늘 아침", "오늘 전체", "내일 식단", "이번 주"]),
+        ("오늘", TUESDAY, ["오늘 점심", "오늘 저녁", "오늘 아침", "내일 식단", "이번 주"]),
         ("내일", TUESDAY, ["오늘 전체", "이번 주"]),
         ("내일 아침", TUESDAY, ["수요일 점심", "수요일 저녁", "오늘 전체", "내일 식단", "이번 주"]),
         ("금요일 점심", TUESDAY, ["금요일 저녁", "오늘 전체", "내일 식단", "이번 주"]),
-        ("오늘 저녁", FRIDAY, ["오늘 전체", "이번 주"]),
+        ("오늘 저녁", FRIDAY, ["오늘 점심", "오늘 아침", "오늘 전체", "이번 주"]),
         ("오늘 아침", FRIDAY, ["오늘 점심", "오늘 저녁", "오늘 전체", "이번 주"]),
         ("금요일 아침", SATURDAY, ["금요일 점심", "금요일 저녁", "이번 주"]),
     ],
@@ -59,6 +59,7 @@ def test_remaining_meal_buttons_keep_requested_site():
     buttons = menu_buttons("오늘 안양 아침", TUESDAY)
     assert buttons[0]["messageText"] == "오늘 안양 점심"
     assert buttons[1]["messageText"] == "오늘 안양 저녁"
+    assert menu_buttons("금요일 안양 아침", TUESDAY)[0]["messageText"] == "금요일 안양 점심"
 
 
 def test_failed_lookup_keeps_retry_buttons():
@@ -90,7 +91,7 @@ def test_start_buttons_follow_time_of_day(now, expected):
 
 ALL_CASES = [
     (q, n) for q in (
-        "오늘 아침", "오늘 점심", "오늘", "내일 아침", "금요일 점심", "오늘 안양 아침",
+        "오늘 아침", "오늘 점심", "오늘", "내일 아침", "금요일 점심", "오늘 안양 아침", "오늘 안양",
         "2026년 12월 15일 조식",
     )
     for n in (TUESDAY, FRIDAY, SATURDAY)
@@ -111,17 +112,41 @@ def test_every_button_is_a_query_the_bot_understands(query, now):
 
 
 @pytest.mark.parametrize(("query", "now"), ALL_CASES)
-def test_remaining_meal_buttons_point_to_the_same_day_and_site(query, now):
+def test_meal_buttons_point_to_their_day_meal_and_site(query, now):
     seen = parse_query(query, now, LOCATIONS)
-    expected_meals = {"조식": ["중식", "석식"], "중식": ["석식"]}.get(seen.meal_type, [])
-    if seen.day.weekday() >= 5:
-        expected_meals = []  # 주말 날짜에는 남은 끼니 버튼을 붙이지 않는다.
-    assert len([b for b in web._menu_replies(True, query, now, LOCATIONS)
-                if b["label"].endswith(("점심", "저녁")) and "오늘의" not in b["label"]]) == len(expected_meals)
-    meal_buttons = web._menu_replies(True, query, now, LOCATIONS)[:len(expected_meals)]
-    for button, meal in zip(meal_buttons, expected_meals):
+    spoken = {"아침": "조식", "점심": "중식", "저녁": "석식"}
+    weekdays = "월화수목금토일"
+    order = ["조식", "중식", "석식"]
+    if seen.day == now.date() and now.weekday() < 5:
+        upcoming = next((i for i, end in enumerate(((9, 0), (13, 30), (19, 30)))
+                         if (now.hour, now.minute) < end), 3)
+        expected = [("오늘", m) for m in order[upcoming:] + order[:upcoming] if m != seen.meal_type]
+    elif seen.meal_type in ("조식", "중식") and seen.day.weekday() < 5:
+        word = f"{weekdays[seen.day.weekday()]}요일"
+        expected = [(word, m) for m in order[order.index(seen.meal_type) + 1:]]
+    else:
+        expected = []
+    actual = [
+        (b["label"].partition(" ")[0], spoken[b["label"].partition(" ")[2]])
+        for b in web._menu_replies(True, query, now, LOCATIONS)
+        if b["label"].partition(" ")[2] in spoken
+    ]
+    assert actual == expected
+    for button in web._menu_replies(True, query, now, LOCATIONS):
+        word, _, meal_word = button["label"].partition(" ")
+        if meal_word not in spoken:
+            continue
         target = parse_query(button["messageText"], now, LOCATIONS)
-        assert (target.day, target.location, target.meal_type) == (seen.day, seen.location, meal)
+        day = now.date() if word == "오늘" else seen.day
+        assert word == "오늘" or word == f"{weekdays[seen.day.weekday()]}요일"
+        assert (target.day, target.location, target.meal_type) == (day, seen.location, spoken[meal_word])
+        assert not (target.day == seen.day and target.meal_type == seen.meal_type), "방금 본 끼니"
+        assert target.day.weekday() < 5
+
+
+def test_weekday_menu_views_always_keep_a_today_button():
+    for query in ("오늘", "오늘 아침", "오늘 점심", "오늘 저녁", "금요일 점심", "내일"):
+        assert any(label.startswith("오늘") for label in labels(menu_buttons(query, TUESDAY))), query
 
 
 THURSDAY = datetime(2026, 12, 17, 12, 0, tzinfo=KST)
@@ -131,8 +156,9 @@ SUNDAY = datetime(2026, 12, 20, 12, 0, tzinfo=KST)
 @pytest.mark.parametrize(
     ("query", "now", "expected"),
     [
-        ("오늘 저녁", THURSDAY, ["오늘 전체", "내일 식단", "이번 주"]),
-        ("오늘", FRIDAY, ["이번 주"]),
+        ("오늘 저녁", THURSDAY, ["오늘 점심", "오늘 아침", "오늘 전체", "내일 식단", "이번 주"]),
+        ("오늘", FRIDAY, ["오늘 점심", "오늘 저녁", "오늘 아침", "이번 주"]),
+        ("오늘 점심", datetime(2026, 12, 15, 7, 0, tzinfo=KST), ["오늘 아침", "오늘 저녁", "오늘 전체", "내일 식단", "이번 주"]),
         ("금요일 점심", SUNDAY, ["금요일 저녁", "이번 주"]),
         ("오늘 아침", SATURDAY, ["이번 주"]),
     ],

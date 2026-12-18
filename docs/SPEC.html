@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="botyard render-spec-html v8">
 <meta name="spec-html-renderer" content="v8">
-<meta name="spec-source-sha256" content="35dd1fb421095c95b4787159fa13c4af2edde19aac99e752eb046b034a85df41">
+<meta name="spec-source-sha256" content="800cf87bfb4792625b47ad040b079c7872df4523014bbf05d262dcdb598e5451">
 <title>뷰밥 메뉴 알리미 사양서</title>
 <style>:root{--bg:#f7f8fa;--panel:#fff;--text:#1d2330;--muted:#5d6678;--line:#e2e6ee;--accent:#2f6fde;--code:#f1f3f7;
 --req:#2f6fde;--nfr:#8a4fd8;--test:#15907a;--draft:#8a93a6;--implemented:#c98a12;--verified:#1f9d55;--deprecated:#c2413a;--active:#2f6fde;
@@ -890,8 +890,9 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <section class="card kind-req" id="REQ-API-001">
 <h3><span class="idtag">REQ-API-001</span> 카카오 챗봇 Skill 응답</h3>
 <div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>src/menu_bot/web.py</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-API-001">TEST-API-001</a></span><span class="meta"><b>참조됨</b> <a class="idref" href="#TEST-API-001">TEST-API-001</a></span></div>
-<details class="history"><summary>변경 이력 4</summary>
+<details class="history"><summary>변경 이력 5</summary>
 <ul>
+<li><span class="hist">[Unreleased]</span> <a class="idref" href="#REQ-API-001">REQ-API-001</a>: 평일에는 어떤 식단을 본 뒤에도 오늘의 다른 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span> 버튼이 남는다. 예전 판은 <code>오늘</code>(하루 전체)을 보면 금요일에 <code class="term" title="오늘이 속한 주의 월요일부터 일요일까지. 사용자에게는 이 주의 식단만 보여준다" tabindex="0">이번 주</code>만 남았다.</li>
 <li><span class="hist">[Unreleased]</span> <a class="idref" href="#REQ-API-001">REQ-API-001</a>: 식단을 본 뒤 버튼이 방금 본 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span> 다음의 같은 날 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>만 제안한다. 예전에는 어느 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>를 봐도 <code>오늘 저녁</code>이 붙었다. 이미 본 하루 전체와 금·토·일의 <code>내일 식단</code>, 주말의 <code>오늘 전체</code>를 뺀다.</li>
 <li><span class="hist">[Unreleased]</span> <a class="idref" href="#REQ-API-001">REQ-API-001</a>: 사용방법과 못 알아들은 질문의 시작 버튼을 지금 시각의 다음 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>부터 놓는다. 저녁 뒤에는 <code>내일 식단</code>을 먼저, 주말에는 <code class="term" title="오늘이 속한 주의 월요일부터 일요일까지. 사용자에게는 이 주의 식단만 보여준다" tabindex="0">이번 주</code>만 보여준다.</li>
 <li><span class="hist">[Unreleased] · Fixed</span> <a class="idref" href="#REQ-API-001">REQ-API-001</a> / <a class="idref" href="#NFR-SEC-001">NFR-SEC-001</a>: 요청 형식과 조회 대기 시간을 제한한다. 운영 시작 때 토큰을 확인하고 웹 서버와 <span class="term" title="루프백에만 열린 서버를 바깥에서 부를 수 있게 이어 주는 연결. 고정 도메인은 NGROK_DOMAIN으로 정한다" tabindex="0">터널</span> 에이전트의 접속 경로 기록을 끈다.</li>
@@ -917,9 +918,11 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <li>하루 전체 응답은 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>별 <span class="term" title="카카오톡에 보이는 답 한 덩어리. 한 응답에 3개까지 보낼 수 있다" tabindex="0">말풍선</span>으로 나눈다. 카카오가 정한 출력 개수 상한(3개)을 넘기지 않는다.</li>
 <li>긴 식단은 항목 사이에서 나누고, 상세가 더 있으면 같은 식단을 이어 볼 버튼을 붙인다. 날짜와 운영 안내를 먼저 보여준다.</li>
 <li>모든 응답에 <code>사용방법</code> 버튼을 붙인다. <span class="term" title="답할 수 없는 질문에 메뉴 대신 무엇이 문제인지 알려 주는 응답" tabindex="0">되묻기</span>, 식단, 장애 안내에는 다음 행동에 맞춘 버튼을 붙인다.</li>
-<li>식단을 보여준 뒤에는 방금 본 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span> 다음에 이어 볼 것을 버튼으로 제안한다. 이미 본 내용과, 날짜상 식단이 있을 수 없는 버튼(주말·다음 주)은 붙이지 않는다.
+<li>식단을 보여준 뒤에도 평일에는 오늘 식단을 볼 버튼을 항상 남긴다. 방금 본 것과, 날짜상 식단이 있을 수 없는 버튼(주말·다음 주)은 붙이지 않는다.
 <ol>
-<li>그날의 남은 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>: 조식을 봤으면 중식·석식, 중식을 봤으면 석식을 붙인다. 석식이나 하루 전체를 봤으면 붙이지 않는다. 오늘이면 <code>오늘 점심</code>, 다른 날이면 <code>금요일 점심</code>처럼 요일로 쓴다. 사업장을 지정해 물었으면 같은 사업장을 넣는다.</li>
+<li>오늘 식단을 봤을 때: 방금 본 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>를 뺀 오늘의 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>를 <code>오늘 점심</code>처럼 붙인다. 하루 전체를 봤으면 세 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>를 모두 붙인다.</li>
+<li>다른 날 식단을 봤을 때: 그날의 남은 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>를 <code>금요일 점심</code>처럼 붙인다.</li>
+<li>사업장을 지정해 물었으면 1·2의 버튼에 같은 사업장을 넣는다.</li>
 <li><code>오늘 전체</code>: 오늘 하루 전체를 방금 봤거나 오늘이 토·일이면 붙이지 않는다.</li>
 <li><code>내일 식단</code>: 내일이 <span class="term" title="오늘이 속한 주의 월요일부터 일요일까지. 사용자에게는 이 주의 식단만 보여준다" tabindex="0">이번 주</span> 평일(오늘이 월~목)일 때만 붙인다. 내일 하루 전체를 방금 봤으면 붙이지 않는다.</li>
 <li><code class="term" title="오늘이 속한 주의 월요일부터 일요일까지. 사용자에게는 이 주의 식단만 보여준다" tabindex="0">이번 주</code>는 항상 붙인다.</li>
@@ -927,12 +930,12 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 </li>
 </ul>
 <aside class="callout callout-info"><span class="callout-label">참고</span>
-<p>사업장이나 <span class="term" title="한 끼니 안의 메뉴 묶음. 일반식·PLUS 코너·간편식·건강식이 있다" tabindex="0">코너</span>를 골라 본 것은 하루 전체를 본 것으로 치지 않는다.</p>
+<p>1의 순서는 아래 시작 버튼 표처럼 지금 시각의 다음 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>부터다. 2는 조식을 봤으면 중식·석식, 중식을 봤으면 석식이다. 사업장이나 <span class="term" title="한 끼니 안의 메뉴 묶음. 일반식·PLUS 코너·간편식·건강식이 있다" tabindex="0">코너</span>를 골라 본 것은 하루 전체를 본 것으로 치지 않는다.</p>
 </aside>
 <aside class="callout callout-example"><span class="callout-label">예시</span>
-<p>화요일 오전에 <code>오늘 아침</code>을 보면 버튼은 <code>오늘 점심</code>, <code>오늘 저녁</code>, <code>오늘 전체</code>, <code>내일 식단</code>, <code class="term" title="오늘이 속한 주의 월요일부터 일요일까지. 사용자에게는 이 주의 식단만 보여준다" tabindex="0">이번 주</code> 순서다. 금요일에 <code>오늘 저녁</code>을 보면 <code>오늘 전체</code>, <code class="term" title="오늘이 속한 주의 월요일부터 일요일까지. 사용자에게는 이 주의 식단만 보여준다" tabindex="0">이번 주</code>만 남는다.</p>
+<p>화요일 오전 10시에 <code>오늘 저녁</code>을 보면 버튼은 <code>오늘 점심</code>, <code>오늘 아침</code>, <code>오늘 전체</code>, <code>내일 식단</code>, <code class="term" title="오늘이 속한 주의 월요일부터 일요일까지. 사용자에게는 이 주의 식단만 보여준다" tabindex="0">이번 주</code> 순서다. 금요일 오전 10시에 <code>오늘</code>(하루 전체)을 보면 <code>오늘 점심</code>, <code>오늘 저녁</code>, <code>오늘 아침</code>, <code class="term" title="오늘이 속한 주의 월요일부터 일요일까지. 사용자에게는 이 주의 식단만 보여준다" tabindex="0">이번 주</code>가 남는다.</p>
 </aside>
-<p class="why"><span class="why-label">이유</span> 예전에는 어느 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>를 봐도 <code>오늘 저녁</code>이 맨 앞에 붙었고, 금요일에는 눌러도 주말 <span class="term" title="휴무 등으로 식당이 그 끼니를 운영하지 않는 상태" tabindex="0">미운영</span> 안내만 나오는 <code>내일 식단</code>이 붙었다.</p>
+<p class="why"><span class="why-label">이유</span> 예전에는 어느 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>를 봐도 <code>오늘 저녁</code>이 맨 앞에 붙었고, 금요일에는 눌러도 주말 <span class="term" title="휴무 등으로 식당이 그 끼니를 운영하지 않는 상태" tabindex="0">미운영</span> 안내만 나오는 <code>내일 식단</code>이 붙었다. 사용자는 어떤 식단을 본 뒤에도 오늘 식단으로 바로 돌아갈 수 있기를 원했다.</p>
 <ul>
 <li>사용방법과 못 알아들은 질문의 안내에는 지금 시각에 맞춘 시작 버튼을 붙인다. 시각은 <code>TIMEZONE</code> 기준이다.</li>
 </ul>
@@ -1501,7 +1504,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <li>사용방법 문구가, 앞에 안내 문구가 붙은 경우까지 <span class="term" title="카카오톡에 보이는 답 한 덩어리. 한 응답에 3개까지 보낼 수 있다" tabindex="0">말풍선</span> 하나에 들어가는지 확인한다.</li>
 <li>저장된 식단을 카카오에서 조회하고, 상태 확인용 주소에서 항목 수를 읽는다. 두 요청 뒤 SQLite의 저장 방식이 그대로인지 확인한다.</li>
 <li>파일이 없거나 손상됐을 때와 디스크 입출력 오류가 날 때 카카오가 다시 시도하라는 안내를 돌려주는지 확인한다. 상태 확인용 주소는 HTTP 503을 돌려준다.</li>
-<li><code>tests/test_menu_replies.py</code>: 요일·<span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>·하루 전체 조합마다 식단 뒤 버튼이 남은 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>만 제안하고, 이미 본 내용과 금요일·주말의 <code>내일 식단</code>, 주말의 <code>오늘 전체</code>를 빼는지 확인한다. 시각·요일별 시작 버튼 순서를 확인하고, 식단 버튼 문구가 다시 질문으로 들어갔을 때 <span class="term" title="답할 수 없는 질문에 메뉴 대신 무엇이 문제인지 알려 주는 응답" tabindex="0">되묻기</span> 없이 원래 날짜·사업장과 기대한 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>로 해석되는지, <code class="term" title="오늘이 속한 주의 월요일부터 일요일까지. 사용자에게는 이 주의 식단만 보여준다" tabindex="0">이번 주</code> 버튼은 요일 선택 안내로 이어지는지 확인한다.</li>
+<li><code>tests/test_menu_replies.py</code>: 요일·<span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>·하루 전체 조합마다 식단 뒤 버튼이 오늘의 다른 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>와 그날의 남은 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>를 제안하고, 이미 본 내용과 금요일·주말의 <code>내일 식단</code>, 주말의 <code>오늘 전체</code>를 빼는지 확인한다. 시각·요일별 시작 버튼 순서를 확인하고, 식단 버튼 문구가 다시 질문으로 들어갔을 때 <span class="term" title="답할 수 없는 질문에 메뉴 대신 무엇이 문제인지 알려 주는 응답" tabindex="0">되묻기</span> 없이 원래 날짜·사업장과 기대한 <span class="term" title="조식·중식·석식 가운데 하나" tabindex="0">끼니</span>로 해석되는지, <code class="term" title="오늘이 속한 주의 월요일부터 일요일까지. 사용자에게는 이 주의 식단만 보여준다" tabindex="0">이번 주</code> 버튼은 요일 선택 안내로 이어지는지 확인한다.</li>
 </ol>
 </div></section>
 <section class="field"><h4>Expected Result</h4><div class="field-body">

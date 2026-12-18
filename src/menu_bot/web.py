@@ -205,21 +205,36 @@ def _now(timezone: str) -> datetime:
     return datetime.now(ZoneInfo(timezone))
 
 
+def _meals_by_time(current: datetime) -> list[str]:
+    """Meals of the day starting from the one that has not ended yet."""
+    clock = (current.hour, current.minute)
+    upcoming = next((i for i, (_, end) in enumerate(MEAL_ENDS) if clock < end), len(MEAL_ENDS))
+    return [*MEAL_ORDER[upcoming:], *MEAL_ORDER[:upcoming]]
+
+
+def _after_dinner(current: datetime) -> bool:
+    return (current.hour, current.minute) >= MEAL_ENDS[-1][1]
+
+
 def start_replies(current: datetime) -> list[dict]:
     """Opening buttons ordered by what the user most likely wants right now."""
     weekday = current.weekday()
     if weekday >= 5:
         return [_button("이번 주")] + _linked_replies(SOURCE_LINKS)
-    clock = (current.hour, current.minute)
-    upcoming = next((i for i, (_, end) in enumerate(MEAL_ENDS) if clock < end), len(MEAL_ENDS))
-    order = [*MEAL_ORDER[upcoming:], *MEAL_ORDER[:upcoming]]
-    meals = [_button(f"오늘의 {SPOKEN_MEALS[m]}", f"오늘 {SPOKEN_MEALS[m]}") for m in order]
+    meals = [
+        _button(f"오늘의 {SPOKEN_MEALS[m]}", f"오늘 {SPOKEN_MEALS[m]}") for m in _meals_by_time(current)
+    ]
     tomorrow = [_button("내일 식단")] if weekday < 4 else []
-    if upcoming == len(MEAL_ENDS):
+    if _after_dinner(current):
         buttons = tomorrow + meals + [_button("오늘 전체")]
     else:
         buttons = meals + [_button("오늘 전체")] + tomorrow
     return buttons + [_button("이번 주")] + _linked_replies(SOURCE_LINKS)
+
+
+def _meal_button(word: str, location: str | None, meal: str) -> dict:
+    spoken = SPOKEN_MEALS[meal]
+    return _button(f"{word} {spoken}", " ".join(filter(None, (word, location, spoken))))
 
 
 def _menu_replies(menu_found: bool, query: str, current: datetime, locations: tuple[str, ...]) -> list[dict]:
@@ -228,14 +243,21 @@ def _menu_replies(menu_found: bool, query: str, current: datetime, locations: tu
     parsed = parse_query(query, current, locations)
     today = current.date()
     replies = []
-    if parsed.meal_type in ("조식", "중식") and parsed.day.weekday() < 5:
-        # 방금 본 끼니 뒤에 남은 같은 날의 끼니만 제안한다. 식단을 보여줬다면
-        # answer()가 이번 주 날짜만 허용했으므로 요일 이름이 같은 날을 가리킨다.
-        word = "오늘" if parsed.day == today else f"{'월화수목금토일'[parsed.day.weekday()]}요일"
-        for meal in MEAL_ORDER[MEAL_ORDER.index(parsed.meal_type) + 1:]:
-            spoken = SPOKEN_MEALS[meal]
-            message = " ".join(filter(None, (word, parsed.location, spoken)))
-            replies.append(_button(f"{word} {spoken}", message))
+    if parsed.day == today and today.weekday() < 5:
+        # 평일에는 무엇을 봤든 오늘 식단으로 돌아갈 버튼을 남긴다. 방금 본
+        # 끼니만 빼고 지금 시각의 다음 끼니부터 놓는다.
+        replies.extend(
+            _meal_button("오늘", parsed.location, meal)
+            for meal in _meals_by_time(current) if meal != parsed.meal_type
+        )
+    elif parsed.meal_type in ("조식", "중식") and parsed.day.weekday() < 5:
+        # 다른 날은 방금 본 끼니 뒤에 남은 그날의 끼니만 제안한다. 식단을
+        # 보여줬다면 answer()가 이번 주 날짜만 허용했으므로 요일 이름이 같은 날을 가리킨다.
+        word = f"{'월화수목금토일'[parsed.day.weekday()]}요일"
+        replies.extend(
+            _meal_button(word, parsed.location, meal)
+            for meal in MEAL_ORDER[MEAL_ORDER.index(parsed.meal_type) + 1:]
+        )
     # 사업장이나 코너를 골라 본 경우는 하루 전체를 본 것이 아니다.
     full_day = parsed.meal_type is None and not parsed.location and not parsed.category
     if today.weekday() < 5 and not (full_day and parsed.day == today):
