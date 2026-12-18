@@ -196,25 +196,61 @@ def _detail_context(query: str, current: datetime, locations: tuple[str, ...]) -
     )))
 
 
+SPOKEN_MEALS = {"조식": "아침", "중식": "점심", "석식": "저녁"}
+# 끼니가 끝나는 대략의 시각. 이 시각부터는 다음 끼니 버튼을 앞에 둔다.
+MEAL_ENDS = (("조식", (9, 0)), ("중식", (13, 30)), ("석식", (19, 30)))
+
+
+def _now(timezone: str) -> datetime:
+    return datetime.now(ZoneInfo(timezone))
+
+
+def start_replies(current: datetime) -> list[dict]:
+    """Opening buttons ordered by what the user most likely wants right now."""
+    weekday = current.weekday()
+    if weekday >= 5:
+        return [_button("이번 주")] + _linked_replies(SOURCE_LINKS)
+    clock = (current.hour, current.minute)
+    upcoming = next((i for i, (_, end) in enumerate(MEAL_ENDS) if clock < end), len(MEAL_ENDS))
+    order = [*MEAL_ORDER[upcoming:], *MEAL_ORDER[:upcoming]]
+    meals = [_button(f"오늘의 {SPOKEN_MEALS[m]}", f"오늘 {SPOKEN_MEALS[m]}") for m in order]
+    tomorrow = [_button("내일 식단")] if weekday < 4 else []
+    if upcoming == len(MEAL_ENDS):
+        buttons = tomorrow + meals + [_button("오늘 전체")]
+    else:
+        buttons = meals + [_button("오늘 전체")] + tomorrow
+    return buttons + [_button("이번 주")] + _linked_replies(SOURCE_LINKS)
+
+
 def _menu_replies(menu_found: bool, query: str, current: datetime, locations: tuple[str, ...]) -> list[dict]:
-    if menu_found:
-        parsed = parse_query(query, current, locations)
-        replies = [_button("오늘 전체"), _button("내일 식단"), _button("이번 주")]
-        if parsed.day == current.date() and parsed.meal_type != "석식":
-            replies.insert(0, _button("오늘 저녁"))
-        return replies + _linked_replies(SOURCE_LINKS)
-    return [_button("다시 조회", query), _button("이번 주")] + _linked_replies(SOURCE_LINKS)
+    if not menu_found:
+        return [_button("다시 조회", query), _button("이번 주")] + _linked_replies(SOURCE_LINKS)
+    parsed = parse_query(query, current, locations)
+    today = current.date()
+    replies = []
+    if parsed.meal_type in ("조식", "중식") and parsed.day.weekday() < 5:
+        # 방금 본 끼니 뒤에 남은 같은 날의 끼니만 제안한다. 식단을 보여줬다면
+        # answer()가 이번 주 날짜만 허용했으므로 요일 이름이 같은 날을 가리킨다.
+        word = "오늘" if parsed.day == today else f"{'월화수목금토일'[parsed.day.weekday()]}요일"
+        for meal in MEAL_ORDER[MEAL_ORDER.index(parsed.meal_type) + 1:]:
+            spoken = SPOKEN_MEALS[meal]
+            message = " ".join(filter(None, (word, parsed.location, spoken)))
+            replies.append(_button(f"{word} {spoken}", message))
+    # 사업장이나 코너를 골라 본 경우는 하루 전체를 본 것이 아니다.
+    full_day = parsed.meal_type is None and not parsed.location and not parsed.category
+    if today.weekday() < 5 and not (full_day and parsed.day == today):
+        replies.append(_button("오늘 전체"))
+    # 금·토·일의 내일은 이번 주 평일이 아니라 눌러도 식단이 없다.
+    if today.weekday() < 4 and not (full_day and parsed.day == today + timedelta(days=1)):
+        replies.append(_button("내일 식단"))
+    return replies + [_button("이번 주")] + _linked_replies(SOURCE_LINKS)
 
 
 def _handle_utterance(settings, utterance: str) -> dict:
+    current = _now(settings.timezone)
     normalized = normalize_query(utterance).replace(" ", "")
     if not normalized or normalized in HELP_WORDS:
-        return kakao_response(
-            HELP_TEXT,
-            replies=list(QUICK_REPLIES[:3]) + [
-                _button("오늘 전체"), _button("내일 식단"), _button("이번 주"),
-            ] + _linked_replies(SOURCE_LINKS),
-        )
+        return kakao_response(HELP_TEXT, replies=start_replies(current))
     if normalized in SOURCE_LINKS:
         link = _source_link(normalized)
         text = f"{SOURCE_LINKS[normalized][1]}\n{link}" if link else (
@@ -226,7 +262,6 @@ def _handle_utterance(settings, utterance: str) -> dict:
             "원재료와 알레르기는 식단명만으로 확인하기 어려워요. 원본 식단표나 식당 담당자에게 확인해 주세요.",
             replies=_linked_replies(("원본식단표확인",)),
         )
-    current = datetime.now(ZoneInfo(settings.timezone))
     issues = query_issue(utterance, current.date(), settings.post_prefixes)
     if issues == WEEK_MENU_PROMPT:
         days = week_menu_days(utterance, current.date(), settings.post_prefixes)
@@ -246,7 +281,7 @@ def _handle_utterance(settings, utterance: str) -> dict:
         utterance = _detail_utterance(utterance.split(maxsplit=2)[2])
         issues = query_issue(utterance, current.date(), settings.post_prefixes)
     if not looks_like_menu_query(utterance):
-        return kakao_response("무슨 말씀인지 잘 못 알아들었어요. 😅\n\n" + HELP_TEXT)
+        return kakao_response("무슨 말씀인지 잘 못 알아들었어요. 😅\n\n" + HELP_TEXT, replies=start_replies(current))
     if issues:
         # Where the date is recognizable, offer a fresh explicit choice. Ambiguous
         # dates must never be converted into an implicit today query.
