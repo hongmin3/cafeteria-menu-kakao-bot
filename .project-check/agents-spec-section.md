@@ -1,6 +1,6 @@
 ## 사양 기반 개발 (SPEC)
 
-<!-- spec-workflow: v13 -->
+<!-- spec-workflow: v14 -->
 
 `SPEC.md`가 이 프로젝트가 **어떻게 동작해야 하는가**의 기준이다. 코드의 현재 동작은 사양이
 아니다. 아래는 상위 기준이고, 실제 절차(계획·테스트·검증)는 기존 Skill을 그대로 쓴다.
@@ -17,6 +17,7 @@
 - 각 문서의 12절 추적성 표는 그 문서가 정의한 ID를 담는다. 같은 행을 두 문서에 적지 않는다.
 - 기능 문서는 1·2·5·11·12절을 쓴다. 절 번호의 뜻은 `SPEC.md`와 같고, 빠진 번호는 공통이라 `SPEC.md`에 있다.
 - ID는 문서가 달라도 프로젝트 전체에서 하나뿐이다. 기능 문서마다 CATEGORY를 다르게 둔다.
+- 새 ID를 붙이기 전에 `git fetch` 뒤 로컬과 원격의 모든 브랜치에서 그 ID를 찾는다. Git Bash 예: `git grep -n "REQ-EXPORT-004" $(git for-each-ref --format="%(refname)" refs/heads refs/remotes) -- SPEC.md specs`. 지금 폴더만 보면 병렬 작업이 같은 순번을 붙인다.
 - backtick 파일 경로는 모든 문서에서 프로젝트 루트 기준이다. Markdown 링크만 그 문서 위치 기준이다.
 
 `draft` 행에는 계획 중인 구현·테스트 경로를 적을 수 있다. 파일 존재 검사는 `implemented`·`verified`부터 적용하며, 사양과 ID 검사는 작성 단계에도 실행한다.

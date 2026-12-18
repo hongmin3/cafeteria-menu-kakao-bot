@@ -2,10 +2,11 @@
   "version": 1,
   "files": {
     "project-readiness.js": "ee05563ce3a0a67bf49fea1a61bec4632930bab1eeea9c0af1a40ab77d71ab8a",
-    "agents-spec-section.md": "47409bb999cfb92599a3a4015b7632f7a4c1deb7dd4e732c421b5fedc8dd8de4",
+    "agents-spec-section.md": "cb3f13f1792046427c90014ce461d8c651a8feca4af643b68952c3ad8949598c",
     "render-spec-html.js": "dd78350612849406d461dde27f002a494eb2a181636ba6aaf4757f4f2b6f9bcc",
     "spec-preservation.js": "c2552a8c9b763ffc6638bdbcefb4249874f049cfed6fb54546a7cb9b063fb235",
-    "changelog-template.md": "755091aa8eb9e08243808da015a724ddbb34c67fe713e0faabda6fb590a89402"
+    "changelog-template.md": "755091aa8eb9e08243808da015a724ddbb34c67fe713e0faabda6fb590a89402",
+    "package.json": "dbf8353f77358bc12169b7bb7301e1978d5b503e002ee927229a8993672818fc"
   },
   "projectFiles": {}
 }
